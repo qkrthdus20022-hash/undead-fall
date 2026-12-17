@@ -91,7 +91,7 @@ export function autoPrep(h, keepForm) {
   if (h.team !== 'S') return;
   if (h.def.id === 'dragon' && !h.isPlayer && !keepForm) setDragonForm(h, Math.random() < 0.5 ? 'wyrm' : 'kin');
   h.preps = h.preps || {};
-  for (const id of h.def.prep) if (!h.preps[id]) { const c = autoPrepOne(h, id); if (c) h.preps[id] = c; }
+  for (const id of h.def.prep) if (!h.preps[id] && !(h.prepsOff && h.prepsOff[id])) { const c = autoPrepOne(h, id); if (c) h.preps[id] = c; }
 }
 export function autoPrepOne(h, id) {
   const d = PREP[id];
@@ -436,7 +436,7 @@ export function cleanupWave() {
   }
   for (const h of G.heroes) {
     if (h.carrying) dismount(h);
-    h.rushT = 0; h.blazeT = 0; h.warcry = false; h.bunker = null; h.inBunker = false; h.yOff = 0;
+    h.rushT = 0; h.blazeT = 0; h.warcry = false; h.bunker = null; h.inBunker = false; h.bunkerWant = false; h.yOff = 0;
   }
   G.warStacks = 0;
 }

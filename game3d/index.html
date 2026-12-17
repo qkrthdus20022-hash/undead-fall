@@ -160,15 +160,20 @@
   body.touch #cancelZone.show { display: grid; } #cancelZone.hot { background: rgba(160,20,20,.7); color: #fff; }
   body.touch #roster { top: 54px; transform: none; gap: 4px; }
   body.touch .rost { width: 40px; height: 40px; }
-  /* 폰: 준비 패널을 상단 가운데에 납작하게 펼쳐 스크롤 없이 한눈에 */
-  /* 폰: 준비 패널은 상단 가운데에 기술 이름 버튼 한 줄만 (설명·안내 문구 없음) */
-  body.touch #prep { top: 42px; left: 50%; right: auto; transform: translateX(-50%); width: auto; max-width: calc(100vw - 120px); flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; padding: 4px; gap: 4px; z-index: 5; background: rgba(20,18,28,.55); border-color: transparent; }
+  /* 폰: 준비 능력은 우측 상단에 1·2·3 스킬처럼 작은 동그라미 버튼으로 */
+  body.touch #prep { top: 44px; right: 6px; left: auto; width: auto; max-width: none; flex-direction: row; flex-wrap: nowrap; align-items: center; padding: 0; gap: 5px; z-index: 5; background: none; border: 0; }
   body.touch #prep > b, body.touch #prep > small, body.touch .pnow, body.touch .pbtn small, body.touch .pbtn .st, body.touch .pbtn em, body.touch .prow > span { display: none; }
-  body.touch .preps, body.touch .prow { flex-direction: row; flex-wrap: nowrap; gap: 4px; }
-  body.touch .pbtn, body.touch .prow .pbtn { flex: none; min-width: 0; padding: 5px 9px; text-align: center; background: rgba(34,31,44,.85); }
-  body.touch .pbtn b { font-size: 12px; white-space: nowrap; }
-  body.touch .pbtn.set { background: rgba(29,42,34,.85); }
-  body.touch #readyBtn { padding: 5px 10px; font-size: 12px; margin: 0; }
+  body.touch .preps, body.touch .prow { flex-direction: row; flex-wrap: nowrap; gap: 5px; }
+  body.touch .pbtn, body.touch .prow .pbtn { flex: none; width: 52px; height: 52px; min-width: 0; padding: 0 3px; border-radius: 50%; display: grid; place-items: center; text-align: center; border: 2px solid rgba(226,164,76,.5); background: radial-gradient(circle at 50% 35%, rgba(70,60,90,.8), rgba(25,22,34,.8)); }
+  body.touch .pbtn b { font-size: 10px; line-height: 1.15; word-break: keep-all; }
+  body.touch .pbtn.set { border-color: #57ff7a; }
+  body.touch .pbtn:not(.set) { opacity: .55; }
+  body.touch .pbtn.edit { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  body.touch .prow.allies .pbtn { width: 40px; height: 40px; }
+  body.touch .prow.allies .pbtn:not(.on) { opacity: .55; }
+  body.touch .prow.allies .pbtn.on { border-color: #4fd2ff; opacity: 1; }
+  body.touch #readyBtn { width: 52px; height: 52px; border-radius: 50%; padding: 0; font-size: 11px; margin: 0; white-space: normal; line-height: 1.1; }
+  body.touch #prep.undead #readyBtn { width: auto; border-radius: 8px; padding: 6px 10px; }
   body.touch #menuBtn { top: 6px; left: 6px; width: 36px; height: 32px; }
   body.touch #menu { top: 44px; left: 6px; }
   body.touch .chip { font-size: 11px; padding: 4px 7px; }
@@ -183,7 +188,14 @@
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./core.js": "./core.js?v=2612172341",
+  "./combat.js": "./combat.js?v=2612172341",
+  "./prep.js": "./prep.js?v=2612172341",
+  "./data.js": "./data.js?v=2612172341",
+  "./models.js": "./models.js?v=2612172341",
+  "./anim.js": "./anim.js?v=2612172341",
+  "./fx.js": "./fx.js?v=2612172341"
 } }
 </script>
 </head>
@@ -216,6 +228,6 @@
 <div id="modal"></div>
 <div id="rotate">📱↻<br>기기를 가로로 돌려주세요</div>
 <div id="loading">에셋 불러오는 중…</div>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./main.js?v=2612172341"></script>
 </body>
 </html>

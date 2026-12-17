@@ -2,7 +2,7 @@
 import { THREE, V, flat, R, scene, camera, controls, composer, renderer, fx, groundPlane, focusOn, buildWorld, PORTAL, GEO, toScreen } from './core.js';
 import { G, makeHero, makeMonster, updateUnits, updateLabels, castSkill, cdOf, CAST, removeUnit, respawnHero, convertToUndead, refreshMaxHp, heroName, buildGate, buildMedic, buildTank, setBarrier, buildCore, clearProjectiles, bestCluster, nearestFoe, faceTo, dmgText, headPos } from './combat.js';
 import { HEROES, ELEMENTS, SK, PREP, RULES, AUGMENTS, waveList, IMG, MONSTERS, liveSkills } from './data.js';
-import { autoPrep, showPrepMarker, clearPrepMarkers, installSkills, cleanupWave, setDragonForm } from './prep.js';
+import { autoPrep, autoPrepOne, showPrepMarker, clearPrepMarkers, installSkills, cleanupWave, setDragonForm } from './prep.js';
 import { loadSheets } from './fx.js';
 
 const $ = (s) => document.querySelector(s);
@@ -469,6 +469,7 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (!p) return;
   if (aiming) { tryCast(aiming.i, p); aiming = null; hideAim(); document.body.classList.remove('aiming'); return; }
   if (prepAim) placePrep(p);
+  else tapBunker(p);
 });
 // 화면을 끌면 카메라 추적을 잠시 끔
 controls.addEventListener('start', () => (S.follow = false));
@@ -512,7 +513,7 @@ function setupTouch() {
   renderer.domElement.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') tap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!tap || e.pointerType !== 'touch') return;
-    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && performance.now() - tap.t < 400 && prepAim) { const p = groundAt(e.clientX, e.clientY); if (p) placePrep(p); }
+    if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12 && performance.now() - tap.t < 400) { const p = groundAt(e.clientX, e.clientY); if (p) { if (prepAim) placePrep(p); else tapBunker(p); } }
     tap = null;
   });
 }
@@ -563,6 +564,16 @@ function tryLandscape() {
   try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) { /* 지원 안 함 */ }
 }
 
+// 사령관: 내 벙커를 터치하면 들어가고, 안에서 다시 터치하면 나옴
+function tapBunker(p) {
+  const h = G.player;
+  const b = h && h.bunker;
+  if (!b || !b.alive || h.team !== 'S' || !h.alive) return;
+  if (Math.hypot(p.x - b.pos.x, p.z - b.pos.z) > 2.2) return;
+  h.bunkerWant = !h.inBunker;
+  if (h.bunkerWant) dmgText(V(b.pos.x, 2.6, b.pos.z), '벙커로 이동', '#ffd27a');
+}
+
 // ───────────── 준비 능력 UI ─────────────
 function showPrepPanel() {
   const p = $('#prep');
@@ -582,13 +593,19 @@ function showPrepPanel() {
       b.onclick = () => { setDragonForm(h, b.dataset.form); p.querySelectorAll('[data-form]').forEach((x) => x.classList.toggle('on', x === b)); buildSkillBar(); };
     });
     const allies = p.querySelector('.allies');
-    const pick = (id) => {
-      prepAim = id;
+    const pick = (id, first) => {
       const k = PREP[id].kind;
-      allies.hidden = k !== 'ally';
+      h.prepsOff = h.prepsOff || {};
+      // 아군 태우기 같은 선택형은 누를 때마다 켜기/끄기
+      if (k === 'ally' && !first) {
+        if (h.preps[id]) { delete h.preps[id]; h.prepsOff[id] = true; clearPrepMarkers(); showPrepMarker(h); }
+        else { h.prepsOff[id] = false; const c = autoPrepOne(h, id); if (c) setPrep(c); }
+      }
+      prepAim = id;
+      allies.hidden = k !== 'ally' || !h.preps[id];
       if (k === 'none' && !h.preps[id]) setPrep({ id, p: flat(h.pos), from: flat(h.pos), done: false });
       prepStatus();
-      if (k === 'ally') {
+      if (k === 'ally' && h.preps[id]) {
         allies.innerHTML = '<span>태울 아군 선택</span>';
         for (const a of survivors()) {
           if (a === h) continue;
@@ -599,7 +616,7 @@ function showPrepPanel() {
       }
     };
     p.querySelectorAll('.pbtn[data-id]').forEach((b) => (b.onclick = () => pick(b.dataset.id)));
-    pick(h.def.prep[0]);
+    pick(h.def.prep[0], true);
   }
   p.querySelector('#readyBtn').onclick = startWave;
   p.classList.add('show');
@@ -630,7 +647,7 @@ function prepStatus() {
     const id = b.dataset.id, c = h.preps[id], k = PREP[id].kind;
     b.classList.toggle('set', !!c);
     b.classList.toggle('edit', id === prepAim);
-    b.querySelector('.st').textContent = (c ? '✔ 사용' : '· 미배치') + (id === prepAim && k !== 'none' ? (k === 'ally' ? ' · 아군 선택 ▼' : ' · 위치 수정 중') : '');
+    b.querySelector('.st').textContent = (c ? '✔ 사용' : k === 'ally' ? '✕ 끔' : '· 미배치') + (id === prepAim && k !== 'none' ? (k === 'ally' ? ' · 아군 선택 ▼' : ' · 위치 수정 중') : '');
   });
   const cur = PREP[prepAim];
   n.textContent = cur ? `${cur.name}: ${cur.desc}` : '';

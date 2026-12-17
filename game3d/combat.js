@@ -1018,9 +1018,10 @@ function updateHero(h, dt) {
   // 벙커: 들어가 있으면 피해는 벙커가 받고 사거리 +3
   if (h.bunker && h.bunker.alive && h.team === 'S') {
     const d = Math.hypot(h.pos.x - h.bunker.pos.x, h.pos.z - h.bunker.pos.z);
-    const wantsOut = h.isPlayer && !G.autoPlay && G.input && (G.input.x || G.input.z);
-    if (h.inBunker && wantsOut) { h.inBunker = false; h.yOff = 0; h.pos.add(V(G.input.x, 0, G.input.z).setLength(1.9)); }
-    else if (!h.inBunker && d < 1.3 && !wantsOut) h.inBunker = true;
+    // 플레이어: 벙커를 터치하면 들어가고, 다시 터치하면 나옴 (h.bunkerWant). 봇은 가까이 가면 자동으로 들어감
+    const me = h.isPlayer && !G.autoPlay;
+    if (h.inBunker && me && !h.bunkerWant) { h.inBunker = false; h.yOff = 0; h.pos.add(V(2.0, 0, 0)); dmgText(headPos(h, 0.5), '벙커에서 나옴', '#cfd3dc'); }
+    else if (!h.inBunker && d < 2.3 && (!me || h.bunkerWant)) { h.inBunker = true; if (me) dmgText(headPos(h, 1.2), '벙커 진입!', '#ffd27a'); }
     if (h.inBunker) {
       h.pos.set(h.bunker.pos.x, 0, h.bunker.pos.z); h.yOff = 0.95;
       if (h.busy <= 0) { const t = nearestFoe(h, h.def.range + 3); if (t) { if (h.atkT <= 0) { basicAttack(h, t); h.atkT = h.def.atkCd * 0.8; } else faceTo(h, t.pos); } }
@@ -1040,6 +1041,11 @@ function updateHero(h, dt) {
     h.faceT = Math.atan2(mv.x, mv.z);
     h.home.copy(flat(h.pos));
     moving = true;
+    h.bunkerWant = false; // 직접 움직이면 벙커로 가던 것을 취소
+  } else if (h.isPlayer && !G.autoPlay && h.bunkerWant && h.bunker && h.bunker.alive && h.lock <= 0) {
+    // 벙커를 터치했으면 벙커까지 자동으로 걸어감
+    const v = flat(h.bunker.pos).sub(flat(h.pos));
+    if (v.length() > 0.3) { h.faceT = Math.atan2(v.x, v.z); h.pos.addScaledVector(v.normalize(), speed * dt); moving = true; }
   }
   // 가장 가까운 적 자동 공격 (원거리는 이동 중에도 사격)
   if (h.busy <= 0 && (!moving || h.def.range >= 4)) {
