@@ -872,7 +872,14 @@ export function bunkerModel() {
   cyl(g, 0.03, 0.03, 0.8, 4, dark, -0.4, 2.2, -0.3);
   cone(g, 0.3, 0.16, 8, '#8a8c98', 0.5, 2.0, -0.4, -0.5);
   const port = group(g, 0, 1.15, 1.0);
-  return { group: g, port };
+  // 지붕 위 회전 기관총 (+z 방향을 조준)
+  const gun = group(g, 0, 1.88, 0);
+  bx(gun, 0.62, 0.32, 0.62, dark, 0, 0.12, 0);
+  bx(gun, 0.7, 0.36, 0.08, '#3a3c46', 0, 0.36, 0.22);
+  cyl(gun, 0.06, 0.07, 1.0, 8, '#25262e', 0.1, 0.22, 0.65, Math.PI / 2);
+  cyl(gun, 0.06, 0.07, 1.0, 8, '#25262e', -0.1, 0.22, 0.65, Math.PI / 2);
+  const muzzle = group(gun, 0, 0.22, 1.18);
+  return { group: g, port, gun, muzzle };
 }
 
 const BUILDERS = { dragon, commander, giant, ninja, beast, grunt, deathknight, ogre, lich, deathdragon, dullahan, wyrm, wolfdog, toad, fox };

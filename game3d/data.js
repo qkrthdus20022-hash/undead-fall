@@ -88,7 +88,7 @@ export const PREP = {
   prepBreath: { name: '브레스 조준', kind: 'cone', range: 20, angle: 0.95, at: 10, desc: '10초간 숨을 모은 뒤 사거리 2배의 강화 브레스' },
   prepWall: { name: '화염 장막', kind: 'wall', range: 11, len: 8, at: 0, desc: '시작과 동시에 지정 구역에 20초간 거대한 불길' },
   prepNapalm: { name: '네이팜 예약', kind: 'circle', range: 30, r: 4.2, at: 20, desc: '시작 20초 뒤 지정 지점에 대규모 네이팜 폭격' },
-  prepBunker: { name: '벙커 생성', kind: 'circle', range: 12, r: 1.4, at: 0, desc: '지정 위치에 벙커 건설. 안에서 피해를 막으며 사격 (벙커 체력 = 사령관 체력의 1/2)' },
+  prepBunker: { name: '벙커 생성', kind: 'circle', range: 12, r: 1.4, at: 0, desc: '지정 위치에 기관총 벙커 건설. 벙커가 스스로 연사하고, 사령관이 들어가면 더 빠르고 강하게 사격 (벙커 체력 = 사령관 체력의 1/2)' },
   prepTank: { name: '탱크 설치', kind: 'circle', range: 12, r: 1.4, at: 0, desc: '원거리 전용 공성 탱크. 느리지만 강력한 범위 포격 (가까운 적은 못 쏨)' },
   prepLeap: { name: '도약 강습', kind: 'circle', range: 14, r: 4, at: 10, desc: '10초간 힘을 모은 뒤 하늘 높이 뛰어올라 대지를 박살냄' },
   prepQuake: { name: '땅 부수기', kind: 'circle', range: 14, r: 3.5, at: 0, desc: '시작과 함께 땅을 부숴 20초간 지나가는 적을 크게 둔화' },

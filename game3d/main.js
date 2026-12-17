@@ -571,9 +571,9 @@ function showPrepPanel() {
   else {
     const forms = h.def.id === 'dragon'
       ? `<div class="prow forms"><span>형태 (이번 웨이브)</span><button class="pbtn" data-form="wyrm"><b>용 모드</b><small>브레스 · 화염 장막</small></button><button class="pbtn" data-form="kin"><b>용인 모드</b><small>드래곤 클로 · 블레이즈 스텝</small></button></div>` : '';
-    p.innerHTML = `<b>준비 능력 (전부 사용)</b><small>${isTouch ? '능력을 고르고 화면을 탭해 위치 수정 · 모든 능력이 웨이브에 발동' : '능력을 고르고 지면을 클릭해 위치 수정 · 모든 능력이 웨이브에 발동'}</small>
+    p.innerHTML = `<b>준비 능력 ${h.def.prep.length}개 모두 발동</b><small>${isTouch ? '위치를 바꿀 능력을 누르고 화면을 탭' : '위치를 바꿀 능력을 누르고 지면을 클릭'}</small>
       ${forms}
-      <div class="preps">${h.def.prep.map((id) => `<button class="pbtn" data-id="${id}"><b>${PREP[id].name}</b><small>${PREP[id].desc}</small></button>`).join('')}</div>
+      <div class="preps">${h.def.prep.map((id) => `<button class="pbtn" data-id="${id}"><i class="st"></i><b>${PREP[id].name}</b><em>${PREP[id].at ? `시작 ${PREP[id].at}초 후` : '시작 즉시'}</em><small>${PREP[id].desc}</small></button>`).join('')}</div>
       <div class="prow allies" hidden></div>
       <div class="pnow"></div>
       <button class="btn" id="readyBtn">준비 완료</button>`;
@@ -584,10 +584,10 @@ function showPrepPanel() {
     const allies = p.querySelector('.allies');
     const pick = (id) => {
       prepAim = id;
-      p.querySelectorAll('.pbtn[data-id]').forEach((x) => x.classList.toggle('on', x.dataset.id === id));
       const k = PREP[id].kind;
       allies.hidden = k !== 'ally';
       if (k === 'none' && !h.preps[id]) setPrep({ id, p: flat(h.pos), from: flat(h.pos), done: false });
+      prepStatus();
       if (k === 'ally') {
         allies.innerHTML = '<span>태울 아군 선택</span>';
         for (const a of survivors()) {
@@ -600,7 +600,6 @@ function showPrepPanel() {
     };
     p.querySelectorAll('.pbtn[data-id]').forEach((b) => (b.onclick = () => pick(b.dataset.id)));
     pick(h.def.prep[0]);
-    prepStatus();
   }
   p.querySelector('#readyBtn').onclick = startWave;
   p.classList.add('show');
@@ -626,7 +625,15 @@ function setPrep(c) {
 function prepStatus() {
   const h = G.player, n = $('#prep .pnow');
   if (!n) return;
-  n.textContent = h.def.prep.map((id) => `${h.preps[id] ? '✔' : '·'} ${PREP[id].name}${h.preps[id] && h.preps[id].ally ? `→${h.preps[id].ally.def.name}` : ''}`).join('   ');
+  // 모든 능력이 배치(사용)됨을 표시, 지금 위치를 고치는 능력은 따로 강조
+  document.querySelectorAll('#prep .pbtn[data-id]').forEach((b) => {
+    const id = b.dataset.id, c = h.preps[id], k = PREP[id].kind;
+    b.classList.toggle('set', !!c);
+    b.classList.toggle('edit', id === prepAim);
+    b.querySelector('.st').textContent = (c ? '✔ 사용' : '· 미배치') + (id === prepAim && k !== 'none' ? (k === 'ally' ? ' · 아군 선택 ▼' : ' · 위치 수정 중') : '');
+  });
+  const cur = PREP[prepAim];
+  n.textContent = cur ? `${cur.name}: ${cur.desc}` : '';
 }
 
 // ───────────── HUD ─────────────
@@ -742,6 +749,17 @@ function tick() {
   if (G.slowmo > 0) { G.slowmo -= raw; slow = 0.18; }
   frame(raw * S.speed * slow);
 }
+
+// 좌측 상단 메뉴: 열면 일시정지
+let menuPaused = false;
+function setMenu(open) {
+  $('#menu').classList.toggle('show', open);
+  if (open && !S.paused) { S.paused = true; menuPaused = true; }
+  if (!open && menuPaused) { S.paused = false; menuPaused = false; }
+}
+$('#menuBtn').onclick = () => setMenu(!$('#menu').classList.contains('show'));
+$('#menuResume').onclick = () => setMenu(false);
+$('#menuRestart').onclick = () => { if (confirm('처음부터 다시 시작할까요? 진행 상황은 사라집니다.')) location.reload(); };
 
 // 상단 버튼
 $('#speedBtn').onclick = () => { S.speed = S.speed === 1 ? 2 : 1; $('#speedBtn').textContent = `속도 ${S.speed}×`; };

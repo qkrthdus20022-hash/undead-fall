@@ -448,6 +448,7 @@ function buildBunker(h, p) {
   const u = structure('bunker', flat(p), Math.round(h.maxHp / 2), b.group, '벙커');
   u.m.radius = 1.2; u.m.height = 1.9;
   u.hitbox.scale.set(1.2, 1.9, 1.2);
+  u.gun = b.gun; u.muzzle = b.muzzle; u.owner = h; u.atkT = 0.5; u.burst = 0;
   h.bunker = u;
   fx.sprite('groundslam', V(p.x, 0, p.z), { size: 4, dur: 1.0, from: 20, anchor: 0.2 });
   fx.burst(V(p.x, 0.4, p.z), 30, { speed: [1, 4], up: 0.2, life: [0.6, 1.2], s: [0.6, 1.8], c0: PAL.dust.smoke, c1: PAL.dust.smoke, smoke: true, a0: 0.7 });
@@ -457,6 +458,38 @@ function buildBunker(h, p) {
     h.bunker = null;
     fx.after(0.4, () => removeUnit(u));
   };
+}
+
+// 벙커 기관총: 사거리 안의 가장 가까운 적에게 3연발 사격 (사령관이 안에 있으면 더 빠르고 강함)
+export function updateBunker(u, dt) {
+  if (!u.gun || G.phase !== 'wave') return;
+  u.atkT -= dt;
+  const manned = u.owner && u.owner.inBunker;
+  const range = 12;
+  let best = null, bd = Infinity;
+  for (const e of G.units) {
+    if (!e.alive || e.team === u.team || e.targetable === false) continue;
+    const d = Math.hypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z);
+    if (d < range && d < bd) { bd = d; best = e; }
+  }
+  if (!best) return;
+  const want = Math.atan2(best.pos.x - u.pos.x, best.pos.z - u.pos.z) + Math.PI / 2;
+  let diff = ((want - u.gun.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  u.gun.rotation.y += diff * Math.min(1, dt * 10);
+  if (u.atkT > 0 || Math.abs(diff) > 0.3) return;
+  u.atkT = manned ? 0.12 : 0.16;
+  if (++u.burst >= 3) { u.burst = 0; u.atkT = manned ? 0.5 : 0.8; }
+  const from = V(); u.muzzle.getWorldPosition(from);
+  const to = V(best.pos.x + R(-0.25, 0.25), best.yOff + 0.8 * best.scale, best.pos.z + R(-0.25, 0.25));
+  const dir = to.clone().sub(from);
+  const len = dir.length(); dir.normalize();
+  fx.streak(from.clone().addScaledVector(dir, len / 2), dir, { len, w: 0.07, color: '#ffe08a', life: 0.07, y: (from.y + to.y) / 2, grow: 0.001, vertical: true });
+  fx.burst(from, 4, { speed: [1, 3], life: [0.04, 0.09], s: [0.5, 0.15], c0: PAL.fire.core, c1: PAL.fire.mid });
+  fx.burst(to, 3, { speed: [2, 4], life: [0.08, 0.15], s: [0.2, 0.05], c0: PAL.fire.core, c1: PAL.fire.mid, g: -8 });
+  fx.light(from, '#ffc070', 12, 0.06);
+  const atk = u.owner ? 1 + (u.owner.base.atk - 1) * 0.5 : 1;
+  hurt(best, (manned ? 13 : 9) * atk, { raw: true, src: u, quiet: Math.random() < 0.6 });
 }
 
 // ───────────── 공성 탱크 (준비 능력 + 증강) ─────────────

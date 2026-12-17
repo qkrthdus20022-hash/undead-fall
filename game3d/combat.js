@@ -3,7 +3,7 @@ import { THREE, V, flat, R, PAL, scene, fx, labelsEl, toScreen, PORTAL, BASE_X, 
 import { buildModel, setUndead, setFlash, makeGhost, G as GLOW, M, siegeTankModel } from './models.js';
 import { animate, getClip } from './anim.js';
 import { HEROES, MONSTERS, RULES, heroStats, SK, PREP, ELEMENTS, waveHpMul, liveSkills } from './data.js';
-import { updatePrep, updateSummon, prepTick, makeSiege, updateSiege } from './prep.js';
+import { updatePrep, updateSummon, prepTick, makeSiege, updateSiege, updateBunker } from './prep.js';
 
 // 공유 게임 상태 (main.js가 단계 전환을 담당)
 export const G = {
@@ -813,6 +813,7 @@ export function updateStructure(u, dt) {
     if (Math.random() < dt * 2) fx.ring(u.pos, { r0: 0.5, r1: u.aura, life: 1.2, color: '#40ff80', opacity: 0.25 });
   }
   if (u.kind === 'siege') updateSiege(u, dt);
+  if (u.kind === 'bunker') updateBunker(u, dt);
   setFlash(u.m, (u.flash = Math.max(0, u.flash - dt * 6)));
 }
 // 전기 베리어: 입구 통과 시 마비
