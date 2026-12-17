@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>언데드 폴</title>
+<style>
+  :root { --gold: #e2a44c; --ink: #f3ead8; --panel: rgba(18, 20, 30, 0.88); --line: rgba(226, 164, 76, 0.35); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: var(--ink); font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #app canvas { display: block; }
+  body.aiming canvas { cursor: crosshair; }
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .lbl { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; }
+  .lbl b { display: block; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+  .lbl i { display: block; width: 54px; height: 5px; margin: 2px auto 0; background: rgba(0,0,0,.6); border: 1px solid rgba(0,0,0,.8); border-radius: 2px; overflow: hidden; }
+  .lbl s { display: block; height: 100%; background: #57ff7a; }
+  .lbl.me b { color: #9dffb0; }
+  .lbl.enemy b { color: #ffb0b0; } .lbl.enemy s { background: #ff5a5a; }
+  .lbl.enemy.small i { width: 30px; height: 4px; }
+  .lbl.undead b { color: #7dffb5; } .lbl.undead s { background: #3dff8a; }
+  .lbl.struct b { color: #9fd8ff; font-size: 11px; } .lbl.struct s { background: #5ab8ff; }
+  .lbl.core b { color: #c9a0ff; font-size: 14px; } .lbl.core i { width: 120px; height: 8px; } .lbl.core s { background: #a66bff; }
+  .dmg { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 15px; text-shadow: 0 1px 0 #000, 0 0 4px #000; white-space: nowrap; }
+  .dmg.big { font-size: 20px; }
+  .countdown { position: absolute; left: 0; top: 0; font-size: 42px; font-weight: 900; color: #ff5a3a; text-shadow: 0 0 12px #ff2000, 0 2px 0 #000; }
+  kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0,0,0,.5); font-family: inherit; font-weight: 700; font-size: 11px; line-height: 16px; text-align: center; color: var(--gold); }
+  .btn { background: linear-gradient(#3a2f22, #241d16); border: 1px solid var(--gold); color: var(--ink); border-radius: 8px; padding: 6px 12px; font-family: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.3); }
+  .btn:disabled { opacity: .45; cursor: default; filter: none; }
+  .btn.big { font-size: 17px; padding: 11px 34px; margin-top: 14px; }
+
+  /* 상단 HUD */
+  #top { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; z-index: 3; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font-size: 13px; white-space: nowrap; }
+  .chip b { color: var(--gold); }
+  #hBase { color: #ff5a5a; letter-spacing: 2px; }
+  #augList span { font-size: 16px; margin: 0 1px; }
+  #augList:empty { display: none; }
+
+  /* 로스터 */
+  #roster { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 7px; z-index: 3; }
+  .rost { position: relative; width: 54px; height: 54px; border-radius: 10px; border: 2px solid rgba(255,255,255,.15); background: var(--panel); overflow: hidden; }
+  .rost img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+  .rost i { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; background: rgba(0,0,0,.6); border-radius: 2px; overflow: hidden; }
+  .rost s { display: block; height: 100%; background: #57ff7a; }
+  .rost span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 18px; text-shadow: 0 1px 3px #000; }
+  .rost em { position: absolute; right: 3px; top: 1px; font-style: normal; font-size: 10px; font-weight: 800; text-shadow: 0 1px 2px #000; color: #ffd27a; }
+  .rost.me { border-color: #57ff7a; box-shadow: 0 0 10px rgba(87,255,122,.45); }
+  .rost.ud { border-color: #3dff8a88; } .rost.ud img { filter: hue-rotate(80deg) saturate(.5) brightness(.85); } .rost.ud s { background: #3dff8a; }
+  .rost.dead img { filter: grayscale(1) brightness(.45); }
+
+  /* 하단 (PC) */
+  #bottom { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; }
+  #myHp { position: relative; width: 340px; height: 16px; background: rgba(0,0,0,.65); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  #myHp s { display: block; height: 100%; background: linear-gradient(90deg, #2fbf55, #7dff9a); transition: width .1s; }
+  #myHp b { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 14px; text-shadow: 0 1px 2px #000; }
+  #skillbar { display: flex; gap: 6px; }
+  .sk { position: relative; overflow: hidden; width: 150px; padding: 7px 8px 7px 34px; min-height: 46px; border-radius: 8px; border: 1px solid var(--line); background: linear-gradient(#2c2738, #1d1a26); font-size: 12px; }
+  .sk kbd { position: absolute; left: 7px; top: 9px; }
+  .sk b { display: block; font-size: 12.5px; }
+  .sk small { display: block; opacity: .6; font-size: 10px; margin-top: 1px; }
+  .sk i, .tsk i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.62); pointer-events: none; }
+  .sk.alt, .tsk.alt { background: linear-gradient(#1f3a2c, #15261d); border-color: rgba(125,255,181,.45); }
+  .deny { animation: deny .3s; }
+  @keyframes deny { 30% { transform: translateX(-4px); border-color: #ff4040; } 70% { transform: translateX(4px); } }
+
+  /* 준비 단계 패널 */
+  #prep { position: fixed; right: 12px; top: 56px; width: 270px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: none; flex-direction: column; gap: 6px; z-index: 4; }
+  #prep.show { display: flex; }
+  #prep > b { color: var(--gold); }
+  #prep > small { opacity: .7; font-size: 11.5px; }
+  .preps { display: flex; flex-direction: column; gap: 5px; }
+  .pbtn { text-align: left; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: #221f2c; color: var(--ink); font-family: inherit; cursor: pointer; }
+  .pbtn b { display: block; font-size: 13px; } .pbtn small { display: block; font-size: 10.5px; opacity: .7; margin-top: 2px; }
+  .pbtn.on { border-color: #57ff7a; box-shadow: 0 0 8px rgba(87,255,122,.4) inset; }
+
+  /* 배너 */
+  #banner { position: fixed; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0; transform: scale(.9); transition: opacity .35s, transform .35s; z-index: 5; }
+  #banner.show { opacity: 1; transform: scale(1); }
+  #banner h2 { margin: 0; font-size: 46px; font-weight: 900; letter-spacing: .04em; text-shadow: 0 3px 0 #000, 0 0 24px rgba(0,0,0,.8); }
+  #banner p { margin: 6px 0 0; font-size: 16px; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+
+  /* 모달 */
+  #modal { position: fixed; inset: 0; display: none; place-items: center; background: rgba(8,9,14,.72); backdrop-filter: blur(3px); z-index: 8; }
+  #modal.show { display: grid; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px; max-width: min(980px, 94vw); max-height: 94vh; overflow: auto; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .box h2 { margin: 0 0 4px; color: var(--gold); font-size: 24px; }
+  .logo { margin: 0; font-size: 46px; letter-spacing: .08em; color: var(--gold); text-shadow: 0 3px 0 #000, 0 0 24px rgba(255,140,40,.45); }
+  .sub { margin: 6px 0 16px; opacity: .8; font-size: 13.5px; }
+  .cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .card { width: 168px; padding: 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,.12); background: #1e1b27; color: var(--ink); font-family: inherit; cursor: pointer; }
+  .card img { width: 100%; height: 120px; object-fit: contain; background: radial-gradient(circle at 50% 40%, #3a3448, #1a1822); border-radius: 8px; }
+  .card b { display: block; margin-top: 6px; font-size: 16px; } .card small { display: block; color: var(--gold); font-size: 11.5px; margin-bottom: 6px; }
+  .card.on { border-color: #57ff7a; box-shadow: 0 0 16px rgba(87,255,122,.4); }
+  .mini span { display: flex; align-items: center; gap: 5px; font-size: 10px; opacity: .85; text-align: left; }
+  .mini span { white-space: nowrap; } .mini i { flex: 1; height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+  .mini s { display: block; height: 100%; background: linear-gradient(90deg, #c9843a, #ffd27a); }
+  .elems { margin-top: 12px; display: flex; gap: 8px; justify-content: center; align-items: stretch; flex-wrap: wrap; }
+  .elems[hidden] { display: none; }
+  .elems > span { align-self: center; color: var(--gold); font-weight: 700; }
+  .el { width: 170px; padding: 7px 9px; text-align: left; border-radius: 8px; border: 1px solid var(--line); background: #221f2c; color: var(--ink); font-family: inherit; cursor: pointer; }
+  .el b { display: block; } .el small { font-size: 10.5px; opacity: .7; }
+  .el.on { border-color: #57ff7a; }
+  .controls { margin-top: 14px; font-size: 12.5px; opacity: .8; line-height: 1.9; }
+  .augs, .votes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .aug { width: 220px; padding: 16px 14px; border-radius: 12px; border: 1px solid #5ab8ff88; background: linear-gradient(#1f2a3a, #161c27); color: var(--ink); font-family: inherit; cursor: pointer; }
+  .aug:hover, .vote:hover:not(:disabled) { transform: translateY(-3px); border-color: #fff; }
+  .aug .ic { font-size: 40px; display: block; } .aug b { display: block; font-size: 17px; margin: 6px 0; color: #8fe6ff; } .aug small { font-size: 12px; opacity: .85; line-height: 1.5; }
+  .vote { width: 150px; padding: 10px; border-radius: 12px; border: 2px solid #ff6a6a55; background: #2a1c22; color: var(--ink); font-family: inherit; cursor: pointer; }
+  .vote img { width: 100%; height: 110px; object-fit: contain; } .vote b { display: block; font-size: 14px; } .vote small { opacity: .7; }
+  .vote:disabled { opacity: .4; cursor: default; }
+  .tally { display: flex; flex-direction: column; gap: 6px; min-width: 380px; margin-top: 10px; }
+  .tally div { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.04); border-radius: 8px; padding: 4px 10px; }
+  .tally img { width: 40px; height: 40px; object-fit: cover; object-position: center 20%; border-radius: 6px; }
+  .tally b { flex: 1; text-align: left; } .tally span { color: #ff6a6a; letter-spacing: 2px; } .tally em { font-style: normal; opacity: .75; width: 70px; text-align: right; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #12141c; font-size: 18px; color: var(--gold); transition: opacity .6s; z-index: 10; }
+  #loading.done { opacity: 0; pointer-events: none; }
+
+  /* ─── 터치 기기: 가로 화면, 왼쪽 조이스틱, 오른쪽 Q W E ─── */
+  #joyZone, #touchSkills, #cancelZone, #rotate { display: none; }
+  body.touch #bottom #skillbar { display: none; }
+  body.touch #bottom { left: 50%; bottom: 8px; }
+  body.touch #myHp { width: 220px; }
+  body.touch #joyZone { display: block; position: fixed; left: 0; bottom: 0; width: 42vw; height: 62vh; z-index: 4; touch-action: none; }
+  #joyBase { position: absolute; left: 110px; top: calc(100% - 110px); width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; background: rgba(255,255,255,.09); border: 2px solid rgba(255,255,255,.28); opacity: .55; transition: opacity .15s; }
+  #joyBase.on { opacity: .9; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid rgba(255,255,255,.6); }
+  body.touch #touchSkills { display: block; position: fixed; right: 0; bottom: 0; width: 250px; height: 240px; z-index: 4; }
+  .tsk { position: absolute; width: 82px; height: 82px; border-radius: 50%; border: 2px solid rgba(226,164,76,.7); background: radial-gradient(circle at 50% 35%, rgba(70,60,90,.75), rgba(25,22,34,.75)); color: var(--ink); font-family: inherit; overflow: hidden; touch-action: none; padding: 0; }
+  .tsk b { display: block; font-size: 22px; color: var(--gold); line-height: 1; }
+  .tsk small { display: block; font-size: 9.5px; opacity: .85; padding: 0 6px; line-height: 1.15; margin-top: 2px; }
+  .tsk:nth-child(1) { right: 120px; bottom: 26px; }
+  .tsk:nth-child(2) { right: 36px; bottom: 74px; }
+  .tsk:nth-child(3) { right: 98px; bottom: 132px; }
+  .tsk:nth-child(4) { right: 196px; bottom: 96px; width: 66px; height: 66px; }
+  .prow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prow .pbtn { flex: 1; text-align: center; min-width: 70px; }
+  .prow > span { width: 100%; font-size: 11px; opacity: .7; }
+  .pnow { font-size: 11.5px; color: #57ff7a; }
+  .tsk.press { transform: scale(.92); border-color: #4fd2ff; }
+  .tsk.cd b { opacity: .5; }
+  body.touch #cancelZone { position: fixed; right: 18px; top: 70px; width: 90px; height: 56px; border-radius: 12px; border: 2px dashed rgba(255,90,90,.6); color: #ff9a9a; font-weight: 800; place-items: center; z-index: 5; background: rgba(40,10,10,.5); }
+  body.touch #cancelZone.show { display: grid; } #cancelZone.hot { background: rgba(160,20,20,.7); color: #fff; }
+  body.touch #roster { top: 54px; transform: none; gap: 4px; }
+  body.touch .rost { width: 40px; height: 40px; }
+  body.touch #prep { top: 50px; width: 240px; max-height: calc(100vh - 290px); overflow: auto; }
+  body.touch .chip { font-size: 11px; padding: 4px 7px; }
+  body.touch #banner h2 { font-size: 32px; }
+  body.touch .box { padding: 14px 16px; }
+  body.touch .card { width: 120px; } body.touch .card img { height: 76px; } body.touch .mini { display: none; }
+  body.touch .logo { font-size: 32px; }
+  @media (orientation: portrait) {
+    body.touch #rotate { display: grid; position: fixed; inset: 0; place-items: center; text-align: center; background: #12141c; color: var(--gold); font-size: 20px; z-index: 20; padding: 30px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div id="top">
+  <div class="chip">웨이브 <b id="hWave">-</b></div>
+  <div class="chip"><b id="hPhase">-</b></div>
+  <div class="chip">본진 <span id="hBase">♥♥♥</span></div>
+  <div class="chip">침투 <b id="hLeak">0/6</b></div>
+  <div class="chip" id="augList"></div>
+  <button class="btn" id="speedBtn">속도 1×</button>
+</div>
+<div id="roster"></div>
+<div id="bottom">
+  <div id="myHp"><s></s><b></b></div>
+  <div id="skillbar"></div>
+</div>
+<div id="prep"></div>
+<div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+<div id="touchSkills"></div>
+<div id="cancelZone">취소</div>
+<div id="banner"></div>
+<div id="modal"></div>
+<div id="rotate">📱↻<br>기기를 가로로 돌려주세요</div>
+<div id="loading">에셋 불러오는 중…</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

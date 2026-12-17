@@ -1,0 +1,162 @@
+{
+ "heal": {
+  "src": "hp.png",
+  "cols": 5,
+  "rows": 13,
+  "frames": 54,
+  "cell": 157,
+  "aspect": 2.5
+ },
+ "smash": {
+  "src": "강타.png",
+  "cols": 6,
+  "rows": 12,
+  "frames": 25,
+  "cell": 170,
+  "aspect": 2.385
+ },
+ "pistol": {
+  "src": "권총.png",
+  "cols": 4,
+  "rows": 20,
+  "frames": 69,
+  "cell": 102,
+  "aspect": 4.974
+ },
+ "groundslam": {
+  "src": "대지 찍기.png",
+  "cols": 9,
+  "rows": 13,
+  "frames": 102,
+  "cell": 157,
+  "aspect": 1.49
+ },
+ "bigexplosion": {
+  "src": "대폭발.png",
+  "cols": 15,
+  "rows": 19,
+  "frames": 255,
+  "cell": 107,
+  "aspect": 1.25
+ },
+ "levelup": {
+  "src": "레벨업.png",
+  "cols": 9,
+  "rows": 11,
+  "frames": 97,
+  "cell": 186,
+  "aspect": 1.275
+ },
+ "rocket": {
+  "src": "로켓.png",
+  "cols": 11,
+  "rows": 18,
+  "frames": 127,
+  "cell": 113,
+  "aspect": 1.967
+ },
+ "hammer": {
+  "src": "망치.png",
+  "cols": 6,
+  "rows": 11,
+  "frames": 51,
+  "cell": 186,
+  "aspect": 1.857
+ },
+ "meteor": {
+  "src": "메테오.png",
+  "cols": 12,
+  "rows": 17,
+  "frames": 164,
+  "cell": 120,
+  "aspect": 1.583
+ },
+ "watersmash": {
+  "src": "물강타.png",
+  "cols": 7,
+  "rows": 14,
+  "frames": 92,
+  "cell": 146,
+  "aspect": 2.154
+ },
+ "waterspin": {
+  "src": "물회오리.png",
+  "cols": 8,
+  "rows": 12,
+  "frames": 90,
+  "cell": 170,
+  "aspect": 1.524
+ },
+ "lightning": {
+  "src": "벼락.png",
+  "cols": 10,
+  "rows": 10,
+  "frames": 84,
+  "cell": 192,
+  "aspect": 1.09
+ },
+ "poof": {
+  "src": "소멸 풉.png",
+  "cols": 7,
+  "rows": 7,
+  "frames": 40,
+  "cell": 192,
+  "aspect": 1.217
+ },
+ "icespear": {
+  "src": "얼음창.png",
+  "cols": 8,
+  "rows": 17,
+  "frames": 123,
+  "cell": 120,
+  "aspect": 2.279
+ },
+ "charge": {
+  "src": "차지.png",
+  "cols": 6,
+  "rows": 8,
+  "frames": 48,
+  "cell": 192,
+  "aspect": 1.395
+ },
+ "count": {
+  "src": "카운트.png",
+  "cols": 10,
+  "rows": 10,
+  "frames": 91,
+  "cell": 192,
+  "aspect": 1.118
+ },
+ "slash": {
+  "src": "칼 콤보.png",
+  "cols": 8,
+  "rows": 12,
+  "frames": 85,
+  "cell": 170,
+  "aspect": 1.76
+ },
+ "explosion": {
+  "src": "폭발.png",
+  "cols": 14,
+  "rows": 16,
+  "frames": 198,
+  "cell": 128,
+  "aspect": 1.2
+ },
+ "breath": {
+  "src": "브레스.png",
+  "cols": 6,
+  "rows": 8,
+  "frames": 45,
+  "aspect": 1.379,
+  "cell": 192
+ },
+ "firespin": {
+  "src": "회오리불.png",
+  "cols": 9,
+  "rows": 7,
+  "frames": 60,
+  "aspect": 0.789,
+  "cell": 192
+ }
+}

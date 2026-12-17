@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>언데드 폴 — 모션 뷰어</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1d28; color: #f3ead8; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+  #ui { position: fixed; left: 12px; top: 12px; width: 230px; background: rgba(18,20,30,.9); border: 1px solid rgba(226,164,76,.35); border-radius: 12px; padding: 12px; }
+  h1 { margin: 0 0 8px; font-size: 16px; color: #e2a44c; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  button { background: #2c2738; color: #f3ead8; border: 1px solid rgba(226,164,76,.35); border-radius: 6px; padding: 4px 8px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  button.on { border-color: #57ff7a; background: #1f3a2c; }
+  label { font-size: 12px; display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  #time { font-size: 12px; opacity: .7; margin-top: 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  <h1>모션 뷰어</h1>
+  <div class="row" id="chars"></div>
+  <div class="row" id="clips"></div>
+  <label>속도 <input type="range" id="speed" min="0.1" max="1.5" step="0.05" value="1"></label>
+  <label><input type="checkbox" id="walk"> 걷기</label>
+  <label><input type="checkbox" id="undead"> 언데드화</label>
+  <div id="time"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildModel, setUndead } from './models.js';
+import { animate, getClip, CLIP_NAMES } from './anim.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2a2f3e');
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(4.2, 2.6, 5.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 0);
+controls.update();
+scene.add(new THREE.HemisphereLight('#c4d6ff', '#4a3b2a', 1.1));
+const sun = new THREE.DirectionalLight('#ffe2bd', 2.4);
+sun.position.set(4, 8, 5); sun.castShadow = true;
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4a5a44' }));
+floor.receiveShadow = true;
+scene.add(floor);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const KINDS = { dragon: '드래곤', commander: '사령관', giant: '거인', ninja: '닌자', beast: '야수', grunt: '일반 언데드', deathknight: '데스나이트', ogre: '오우거', lich: '리치', dullahan: '듀라한', deathdragon: '데스드래곤', wyrm: '드래곤(용 모드)', wolfdog: '소환: 늑대개', toad: '소환: 두꺼비', fox: '소환: 구미호' };
+let model = null, kind = 'dragon', clipName = null, ct = 0, time = 0;
+const chars = document.getElementById('chars'), clips = document.getElementById('clips');
+for (const k in KINDS) {
+  const b = document.createElement('button');
+  b.textContent = KINDS[k];
+  b.onclick = () => setKind(k);
+  b.dataset.k = k;
+  chars.appendChild(b);
+}
+function setKind(k) {
+  kind = k;
+  if (model) scene.remove(model.root);
+  model = buildModel(k);
+  model.root.rotation.y = 0.5;
+  setUndead(model, document.getElementById('undead').checked);
+  scene.add(model.root);
+  chars.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+  clips.innerHTML = '';
+  for (const n of CLIP_NAMES(k)) {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.dataset.n = n;
+    b.onclick = () => { clipName = n; ct = 0; clips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.n === n)); };
+    clips.appendChild(b);
+  }
+  clipName = CLIP_NAMES(k)[0]; ct = 0;
+  clips.querySelector('button')?.classList.add('on');
+}
+document.getElementById('undead').onchange = (e) => model && setUndead(model, e.target.checked);
+setKind(new URLSearchParams(location.search).get('k') || 'dragon');
+
+const clock = new THREE.Clock();
+function frame(dt) {
+  time += dt;
+  const sp = +document.getElementById('speed').value;
+  const c = clipName ? getClip(kind, clipName) : null;
+  if (c) { ct += dt * sp; if (ct > c.dur + 0.6) ct = 0; }
+  animate(model, time, { walk: document.getElementById('walk').checked ? 1 : 0, clip: c ? { c, t: Math.min(ct, c.dur) } : null });
+  document.getElementById('time').textContent = c ? `${clipName}  ${Math.min(ct, c.dur).toFixed(2)} / ${c.dur.toFixed(2)}초` : '';
+  renderer.render(scene, camera);
+}
+(function tick() { requestAnimationFrame(tick); frame(Math.min(clock.getDelta(), 0.05)); })();
+// 디버그: 여러 자세를 한 장으로 모아 보기
+function sheet(list, cols = 4) {
+  const W = 260, H = 300, cv = document.createElement('canvas');
+  cv.width = W * cols; cv.height = H * Math.ceil(list.length / cols);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#111'; g.fillRect(0, 0, cv.width, cv.height);
+  list.forEach(([k, n, t], i) => {
+    if (k !== kind) setKind(k);
+    clipName = n; ct = t; frame(0);
+    const c = renderer.domElement, s = Math.min(c.width, c.height) * 0.62;
+    g.drawImage(c, (c.width - s) / 2, (c.height - s) / 2 - s * 0.08, s, s * H / W, (i % cols) * W, Math.floor(i / cols) * H, W, H);
+    g.fillStyle = '#fff'; g.font = '16px sans-serif'; g.fillText(`${k} ${n} ${t}`, (i % cols) * W + 6, Math.floor(i / cols) * H + 18);
+  });
+  let img = document.getElementById('sheet');
+  if (!img) { img = document.createElement('img'); img.id = 'sheet'; img.style.cssText = 'position:fixed;inset:0;margin:auto;max-width:100%;max-height:100%;z-index:9;background:#111'; img.onclick = () => img.remove(); document.body.appendChild(img); }
+  img.src = cv.toDataURL();
+}
+const qs = new URLSearchParams(location.search).get('sheet');
+if (qs) setTimeout(() => { sheet(JSON.parse(qs)); document.getElementById('ui').remove(); }, 300);
+window.__viewer = { at: (k, n, t) => { if (k !== kind) setKind(k); clipName = n; ct = t; frame(0); }, sheet, camera, controls };
+</script>
+</body>
+</html>
