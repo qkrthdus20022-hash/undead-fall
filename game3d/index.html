@@ -150,6 +150,7 @@
   .tsk:nth-child(3) { right: 98px; bottom: 132px; }
   .tsk:nth-child(4) { right: 196px; bottom: 96px; width: 66px; height: 66px; }
   .prow { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prow[hidden] { display: none !important; }
   .prow .pbtn { flex: 1; text-align: center; min-width: 70px; }
   .prow > span { width: 100%; font-size: 11px; opacity: .7; }
   .pnow { font-size: 11.5px; color: #57ff7a; }
@@ -160,15 +161,14 @@
   body.touch #roster { top: 54px; transform: none; gap: 4px; }
   body.touch .rost { width: 40px; height: 40px; }
   /* 폰: 준비 패널을 상단 가운데에 납작하게 펼쳐 스크롤 없이 한눈에 */
-  body.touch #prep { top: 44px; left: 56px; right: 258px; width: auto; max-width: 560px; max-height: calc(100vh - 56px); overflow: auto; padding: 7px 9px; gap: 5px; z-index: 5; }
-  body.touch #prep > small { font-size: 10.5px; }
-  body.touch .preps { flex-direction: row; gap: 4px; }
-  body.touch .preps .pbtn { flex: 1; min-width: 0; padding: 5px 6px; text-align: center; }
-  body.touch .pbtn small { display: none; }
-  body.touch .pbtn b { font-size: 12px; }
-  body.touch .prow .pbtn { min-width: 0; padding: 4px 6px; }
-  body.touch .pnow { font-size: 10.5px; line-height: 1.35; }
-  body.touch #readyBtn { padding: 6px 10px; }
+  /* 폰: 준비 패널은 상단 가운데에 기술 이름 버튼 한 줄만 (설명·안내 문구 없음) */
+  body.touch #prep { top: 42px; left: 50%; right: auto; transform: translateX(-50%); width: auto; max-width: calc(100vw - 120px); flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; padding: 4px; gap: 4px; z-index: 5; background: rgba(20,18,28,.55); border-color: transparent; }
+  body.touch #prep > b, body.touch #prep > small, body.touch .pnow, body.touch .pbtn small, body.touch .pbtn .st, body.touch .pbtn em, body.touch .prow > span { display: none; }
+  body.touch .preps, body.touch .prow { flex-direction: row; flex-wrap: nowrap; gap: 4px; }
+  body.touch .pbtn, body.touch .prow .pbtn { flex: none; min-width: 0; padding: 5px 9px; text-align: center; background: rgba(34,31,44,.85); }
+  body.touch .pbtn b { font-size: 12px; white-space: nowrap; }
+  body.touch .pbtn.set { background: rgba(29,42,34,.85); }
+  body.touch #readyBtn { padding: 5px 10px; font-size: 12px; margin: 0; }
   body.touch #menuBtn { top: 6px; left: 6px; width: 36px; height: 32px; }
   body.touch #menu { top: 44px; left: 6px; }
   body.touch .chip { font-size: 11px; padding: 4px 7px; }

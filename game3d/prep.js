@@ -45,7 +45,7 @@ export function clearPrepMarkers() { for (const m of markers) scene.remove(m); m
 // 준비 능력은 영웅마다 전부 사용: h.preps = { 능력id: 선택 }
 export const prepList = (h) => Object.values(h.preps || {});
 export function showPrepMarker(h) {
-  if (h.team !== 'S') return;
+  if (h.team !== 'S' || !h.isPlayer) return; // 다른 생존자의 준비 능력 위치는 표시하지 않음
   for (const c of prepList(h)) if (!c.done) markOne(h, c);
 }
 function markOne(h, c) {
