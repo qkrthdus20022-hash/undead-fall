@@ -582,7 +582,7 @@ function showPrepPanel() {
   else {
     const forms = h.def.id === 'dragon'
       ? `<div class="prow forms"><span>형태 (이번 웨이브)</span><button class="pbtn" data-form="wyrm"><b>용 모드</b><small>브레스 · 화염 장막</small></button><button class="pbtn" data-form="kin"><b>용인 모드</b><small>드래곤 클로 · 블레이즈 스텝</small></button></div>` : '';
-    p.innerHTML = `<b>준비 능력 ${h.def.prep.length}개 모두 발동</b><small>${isTouch ? '위치를 바꿀 능력을 누르고 화면을 탭' : '위치를 바꿀 능력을 누르고 지면을 클릭'}</small>
+    p.innerHTML = `<b>준비 능력 ${h.def.prep.length}개 모두 발동</b><small>${isTouch ? '능력 버튼을 끌어서 원하는 곳에 놓기' : '능력 버튼을 끌어서 지면에 놓기 (또는 누르고 지면 클릭)'}</small>
       ${forms}
       <div class="preps">${h.def.prep.map((id) => `<button class="pbtn" data-id="${id}"><i class="st"></i><b>${PREP[id].name}</b><em>${PREP[id].at ? `시작 ${PREP[id].at}초 후` : '시작 즉시'}</em><small>${PREP[id].desc}</small></button>`).join('')}</div>
       <div class="prow allies" hidden></div>
@@ -615,11 +615,47 @@ function showPrepPanel() {
         }
       }
     };
-    p.querySelectorAll('.pbtn[data-id]').forEach((b) => (b.onclick = () => pick(b.dataset.id)));
+    p.querySelectorAll('.pbtn[data-id]').forEach((b) => {
+      b.onclick = () => { if (b.dragged) { b.dragged = false; return; } pick(b.dataset.id); };
+      bindPrepDrag(b, p);
+    });
     pick(h.def.prep[0], true);
   }
   p.querySelector('#readyBtn').onclick = startWave;
   p.classList.add('show');
+}
+// 준비 능력 버튼을 끌어서 지면에 놓으면 그 자리에 설치
+// 일자형(코끼리 떼·브레스·화염 장막 방향)은 지금 캐릭터 위치에서 손가락을 놓은 지점 방향으로 발동
+// 패널 위로 되돌려 놓으면 취소
+function bindPrepDrag(b, panel) {
+  const id = b.dataset.id, k = PREP[id].kind;
+  if (k === 'none' || k === 'ally') return;
+  let st = null;
+  b.addEventListener('pointerdown', (e) => {
+    if (G.phase !== 'prep' || !G.player || G.player.team !== 'S') return;
+    try { b.setPointerCapture(e.pointerId); } catch (_) { /* 합성 이벤트 */ }
+    st = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false, p: null };
+  });
+  b.addEventListener('pointermove', (e) => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.drag && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 14) { st.drag = true; prepAim = id; prepStatus(); document.body.classList.add('aiming'); }
+    if (!st.drag) return;
+    const r = panel.getBoundingClientRect();
+    const over = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+    const g = over ? null : groundAt(e.clientX, e.clientY);
+    st.p = g;
+    if (g) showAim('prep', id, G.player, g); else hideAim();
+  });
+  const end = (e) => {
+    if (!st || e.pointerId !== st.id) return;
+    const s = st; st = null;
+    if (!s.drag) return; // 그냥 누른 것: onclick(선택)이 처리
+    b.dragged = true; setTimeout(() => (b.dragged = false), 300);
+    hideAim(); document.body.classList.remove('aiming');
+    if (e.type === 'pointerup' && s.p) { prepAim = id; placePrep(s.p); }
+  };
+  b.addEventListener('pointerup', end);
+  b.addEventListener('pointercancel', end);
 }
 function hidePrepPanel() { $('#prep').classList.remove('show'); prepAim = null; hideAim(); }
 function placePrep(p) {
